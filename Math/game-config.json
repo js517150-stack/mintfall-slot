@@ -1,0 +1,9 @@
+{
+  "game_name": "MINTFALL",
+  "version": "1.0.0",
+  "columns": 5,
+  "rows": 3,
+  "target_rtp": 96,
+  "currency": "DEMO",
+  "mode": "prototype"
+}
