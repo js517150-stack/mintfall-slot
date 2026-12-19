@@ -1,12 +1,224 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MINTFALL</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MINTFALL | Oddmint Games</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#07140f;color:#fff;
+ font-family:Arial,sans-serif;text-align:center;
+ padding:18px 10px;
+}
+h1{
+ color:#e8c66d;letter-spacing:5px;
+ font-size:34px;margin:15px 0 4px;
+}
+.sub{color:#9cae9f;font-size:12px;letter-spacing:2px}
+.game{
+ max-width:440px;margin:22px auto;
+ padding:18px 12px;backgrou1b;
+ border:1px solid #a17d39;border-radius:18px;
+ box-shadow:0 0 25px #b28a2220;
+}
+.stats{
+ display:flex;justify-content:space-around;
+ gap:8px;margin-bottom:18px;
+}
+.stat{
+ background:#07160f;padding:12px 7px;
+ border-radius:10px;flex:1;font-size:12px;
+ color:#c5c8ae;
+}
+.stat b{display:block;color:#f2d78a;font-size:19px;margin-top:6px}
+.reels{
+ display:grid;grid-template-columns:repeat(5,1fr);
+ gap:5px;padding:9px;background:#06110c;
+ border:1px solid #705c2d;border-radius:12px;
+}
+.cell{
+ height:76px;display:grid;place-items:center;
+ background:linear-gradient(#f5edcf,#cbbd8a);
+ color:#183523;border-radius:7px;
+ font-size:clamp(23px,7vw,34px);
+}
+.cell.win{background:#f6d878;box-shadow:0 0 12px #f5d56c}
+.controls{margin-top:18px}
+button{
+ border:0;border-radius:30px;padding:12px 20px;
+ font-weight:bold;font-size:15px;margin:5px;
+ cursor:pointer;
+}
+.spin{
+ background:linear-gradient(120deg,#f2d57e,#b88b35);
+ color:#152315;padding:16px 48px;font-size:19px;
+}
+.small{background:#274331;color:white}
+button:disabled{opacity:.5}
+#message{
+ min-height:28px;color:#f2d57e;
+ font-weight:bold;margin:15px 0 4px;
+}
+.note{color:#87998d;font-size:11px;line-height:1.6}
+</style>
 </head>
 <body>
-  <h1>MINTFALL</h1>
-  <p>Our slot game prototype</p>
+<h1>MINTFALL</h1>
+<div class="sub">AN ORIGINAL ODDMINT GAMES DEMO</div>
+
+<div class="game">
+ <div class="stats">
+  <div class="stat">DEMO BALANCE<b id="balance">1000</b></div>
+  <div class="stat">BET<b id="bet">10</b></div>
+  <div class="stat">FREE SPINS<b id="free">0</b></div>
+ </div>
+
+ <div class="reels" id="reels"></div>
+
+ <div class="controls">
+  <button class="small" id="minus">BET −</button>
+  <button class="small" id="plus">BET +</button>
+  <br>
+  <button class="spin" id="spin">SPIN</button>
+ </div>
+
+ <div id="message">Welcome to Mintfall!</div>
+ <p class="note">
+  DEMO CREDITS ONLY · NO REAL MONEY<br>
+  Prototype game · Not certified for gambling
+ </p>
+</div>
+
+<script>
+const symbols=[
+ {icon:"🍀",weight:30,mult:2},
+ {icon:"🍋",weight:25,mult:3},
+ {icon:"🔔",weight:20,mult:5},
+ {icon:"💎",weight:15,mult:10},
+ {icon:"👑",weight:8,mult:20},
+ {icon:"🌟",weight:2,mult:50}
+];
+
+let balance=1000;
+let bet=10;
+let freeSpins=0;
+let busy=false;
+let board=[];
+
+const reels=document.getElementById("reels");
+const message=document.getElementById("message");
+
+function randomSymbol(){
+ let total=symbols.reduce((a,s)=>a+s.weight,0);
+ let n=Math.random()*total;
+ for(const s of symbols){
+  n-=s.weight;
+  if(n<0)return s.icon;
+ }
+ return symbols[0].icon;
+}
+
+function draw(){
+ reels.innerHTML="";
+ board=[];
+ for(let i=0;i<15;i++){
+  const icon=randomSymbol();
+  board.push(icon);
+  const cell=document.createElement("div");
+  cell.className="cell";
+  cell.textContent=icon;
+  reels.appendChild(cell);
+ }
+}
+
+function update(){
+ document.getElementById("balance").textContent=balance;
+ document.getElementById("bet").textContent=bet;
+ document.getElementById("free").textContent=freeSpins;
+}
+
+function checkWin(){
+ let winnings=0;
+ const cells=reels.children;
+
+ for(let row=0;row<3;row++){
+  const first=board[row*5];
+  let count=1;
+  for(let col=1;col<5;col++){
+   if(board[row*5+col]===first)count++;
+   else break;
+  }
+
+  if(count>=3){
+   const symbol=symbols.find(s=>s.icon===first);
+   winnings+=bet*symbol.mult*(count-2);
+   for(let col=0;col<count;col++){
+    cells[row*5+col].classList.add("win");
+   }
+  }
+ }
+ return winnings;
+}
+
+function spin(){
+ if(busy)return;
+ if(freeSpins===0 && balance<bet){
+  message.textContent="Not enough demo credits!";
+  return;
+ }
+
+ busy=true;
+ document.getElementById("spin").disabled=true;
+
+ if(freeSpins>0){
+  freeSpins--;
+ }else{
+  balance-=bet;
+ }
+
+ let ticks=0;
+ const timer=setInterval(()=>{
+  draw();
+  ticks++;
+  if(ticks>=10){
+   clearInterval(timer);
+   const win=checkWin();
+
+   if(win>0){
+    balance+=win;
+    message.textContent="YOU WON "+win+" DEMO CREDITS!";
+    if(win>=bet*10){
+     freeSpins+=3;
+     message.textContent+=" + 3 FREE SPINS!";
+    }
+   }else{
+    message.textContent="No win this time. Try again!";
+   }
+
+   update();
+   busy=false;
+   document.getElementById("spin").disabled=false;
+  }
+ },100);
+}
+
+document.getElementById("spin").onclick=spin;
+
+document.getElementById("minus").onclick=()=>{
+ if(!busy)bet=Math.max(5,bet-5);
+ update();
+};
+
+document.getElementById("plus").onclick=()=>{
+ if(!busy)bet=Math.min(100,bet+5);
+ update();
+};
+
+draw();
+update();
+</script>
 </body>
 </html>
+nd:#1025
